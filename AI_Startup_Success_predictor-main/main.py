@@ -303,7 +303,16 @@ def _build_prediction(row_idx: int, scaled_row, original_row: dict) -> dict:
     success_prob   = float(proba[1])
     failure_prob   = float(proba[0])
     status_code    = 1 if success_prob >= DECISION_THRESHOLD else 0
-    status_label   = str(status_encoder.inverse_transform([status_code])[0])
+    try:
+        decoded_label = str(status_encoder.inverse_transform([status_code])[0])
+        if decoded_label in ["1", "operating", "success"]:
+            status_label = "Success"
+        elif decoded_label in ["0", "closed", "failed"]:
+            status_label = "Closed"
+        else:
+            status_label = decoded_label.capitalize()
+    except Exception:
+        status_label = "Success" if status_code == 1 else "Closed"
 
     tier, risk_score = _risk_tier(failure_prob)
 
@@ -417,7 +426,7 @@ async def predict(file: UploadFile | None = File(None), data: StartupInput | Non
                 try:
                     df = pd.read_excel(buffer)
                 except Exception as e:
-                    return {"error": str(e)}
+                    raise HTTPException(status_code=400, detail=f"Failed to parse Excel file: {str(e)}")
 
             # Scale pipeline
             scaled = _encode_and_scale(df)
@@ -427,7 +436,16 @@ async def predict(file: UploadFile | None = File(None), data: StartupInput | Non
             success_probas = proba_matrix[:, 1]
             failure_probas = proba_matrix[:, 0]
             status_codes = (success_probas >= DECISION_THRESHOLD).astype(int)
-            status_labels = status_encoder.inverse_transform(status_codes)
+            raw_labels = status_encoder.inverse_transform(status_codes)
+            status_labels = []
+            for r_lbl, code in zip(raw_labels, status_codes):
+                lbl = str(r_lbl).lower()
+                if lbl in ["1", "operating", "success"]:
+                    status_labels.append("Success")
+                elif lbl in ["0", "closed", "failed"]:
+                    status_labels.append("Closed")
+                else:
+                    status_labels.append(str(r_lbl).capitalize())
 
             log_fund_preds = dt_regressor.predict(scaled)
             funding_usd = np.round(np.expm1(log_fund_preds), 2)
@@ -490,7 +508,10 @@ async def upload(file: UploadFile = File(...)):
         if filename.endswith(".csv"):
             df = pd.read_csv(buffer)
         else:
-            df = pd.read_excel(buffer)
+            try:
+                df = pd.read_excel(buffer)
+            except Exception as e:
+                raise HTTPException(status_code=400, detail=f"Failed to parse Excel file: {str(e)}")
 
         # Scale pipeline
         scaled = _encode_and_scale(df)
@@ -500,7 +521,16 @@ async def upload(file: UploadFile = File(...)):
         success_probas = proba_matrix[:, 1]                   # P(success) per row
         failure_probas = proba_matrix[:, 0]                   # P(failure) per row
         status_codes   = (success_probas >= DECISION_THRESHOLD).astype(int)
-        status_labels  = status_encoder.inverse_transform(status_codes)
+        raw_labels = status_encoder.inverse_transform(status_codes)
+        status_labels = []
+        for r_lbl, code in zip(raw_labels, status_codes):
+            lbl = str(r_lbl).lower()
+            if lbl in ["1", "operating", "success"]:
+                status_labels.append("Success")
+            elif lbl in ["0", "closed", "failed"]:
+                status_labels.append("Closed")
+            else:
+                status_labels.append(str(r_lbl).capitalize())
 
         log_fund_preds = dt_regressor.predict(scaled)
         funding_usd    = np.round(np.expm1(log_fund_preds), 2)

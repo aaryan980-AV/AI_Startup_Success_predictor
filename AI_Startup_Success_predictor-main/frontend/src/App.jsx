@@ -266,6 +266,27 @@ export default function App() {
   const totalTmTasks = tmTasks.length;
 
   /* ── Prediction handlers ──────────────────────────── */
+  const handleDownloadTemplate = (e) => {
+    e.preventDefault();
+    const csvContent = 
+      "country_code,category_list,funding_rounds,funding_total_usd,founded_at,team_size,team_experience,market_size,growth_rate,competition_level,revenue_model\n" +
+      "USA,Software|SaaS,5,45000000,2018-01-01,15,10,Large,25,Low,Subscription\n" +
+      "GBR,Biotechnology|Health,3,12500000,2019-06-15,8,12,Medium,15,Medium,License\n" +
+      "IND,E-Commerce|Retail,2,2000000,2020-03-22,5,3,Large,40,High,Transaction\n" +
+      "CAN,AI|Machine Learning,4,8000000,2021-11-10,12,8,Medium,50,Medium,SaaS\n" +
+      "DEU,Fintech|Payments,2,3500000,2022-02-14,6,5,Medium,30,High,Fee-based\n";
+    
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.setAttribute("href", url);
+    link.setAttribute("download", "startup_dataset_template.csv");
+    link.style.visibility = 'hidden';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
   const handleDragEnter = (e) => { e.preventDefault(); e.stopPropagation(); setIsDragging(true); };
   const handleDragLeave = (e) => { e.preventDefault(); e.stopPropagation(); setIsDragging(false); };
   const handleDragOver  = (e) => { e.preventDefault(); e.stopPropagation(); setIsDragging(true); };
@@ -727,8 +748,8 @@ export default function App() {
             </div>
             <div className="dash-header-actions">
               <a
-                href="/startup_dataset_template.csv"
-                download="startup_dataset_template.csv"
+                href="#"
+                onClick={handleDownloadTemplate}
                 className="dash-template-link"
               >
                 📥 Download Template

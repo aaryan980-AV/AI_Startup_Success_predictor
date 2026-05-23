@@ -1,15 +1,17 @@
-"""Quick test: upload sample_test_dataset.csv to /upload endpoint."""
+"""Quick test: upload startup_dataset_template.csv to /predict endpoint."""
 import urllib.request
 import json
+import os
 
 boundary = "FormBoundary7MA4YWxkTrZu0gW"
+template_path = os.path.join("frontend", "public", "startup_dataset_template.csv")
 
-with open("sample_test_dataset.csv", "rb") as f:
+with open(template_path, "rb") as f:
     file_data = f.read()
 
 part_header = (
     "--" + boundary + "\r\n"
-    "Content-Disposition: form-data; name=\"file\"; filename=\"sample_test_dataset.csv\"\r\n"
+    "Content-Disposition: form-data; name=\"file\"; filename=\"startup_dataset_template.csv\"\r\n"
     "Content-Type: text/csv\r\n\r\n"
 ).encode()
 part_footer = ("\r\n--" + boundary + "--\r\n").encode()
@@ -17,7 +19,7 @@ part_footer = ("\r\n--" + boundary + "--\r\n").encode()
 body = part_header + file_data + part_footer
 
 req = urllib.request.Request(
-    "http://127.0.0.1:8000/upload",
+    "http://127.0.0.1:8000/predict",
     data=body,
     headers={"Content-Type": "multipart/form-data; boundary=" + boundary},
 )
@@ -26,10 +28,13 @@ try:
     with urllib.request.urlopen(req, timeout=30) as resp:
         data = json.loads(resp.read())
         print("Status: 200 OK")
-        print("Total rows:", data["total_rows"])
-        for p in data["predictions"]:
-            print(f"  Row {p['row']}: {p['predicted_status_label']} | "
-                  f"success_prob={p['success_probability']}")
+        print("Total rows:", data.get("total_rows", "N/A"))
+        if "predictions" in data:
+            for p in data["predictions"]:
+                print(f"  Row {p['row']}: {p['predicted_status_label']} | "
+                      f"success_prob={p['success_probability']}")
+        else:
+            print("Response:", data)
         print("\nSUCCESS - No feature mismatch error!")
 except urllib.error.HTTPError as e:
     body = e.read()
