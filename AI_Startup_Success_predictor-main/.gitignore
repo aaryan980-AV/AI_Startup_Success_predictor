@@ -1,0 +1,25 @@
+# Python virtual environments
+venv/
+.venv/
+
+# Compiled bytecode
+__pycache__/
+*.pyc
+
+# Trained model artifacts (essential for running)
+# *.pkl (allowed)
+
+# Datasets
+dataset.csv
+big_startup_success_dataset.csv
+
+# Node / frontend deps
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+
+# IDE / OS noise
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
